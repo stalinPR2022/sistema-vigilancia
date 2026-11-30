@@ -99,6 +99,96 @@
         </div>
     </div>
 
+    <div class="card shadow-sm mt-4">
+
+        <div class="card-header">
+            <strong>Resultados de notificaciones</strong>
+        </div>
+
+        <div class="card-body">
+
+            @if ($evento->alerta->notificaciones->isEmpty())
+
+                <div class="alert alert-info mb-0">
+                    No existen notificaciones registradas
+                    para esta alerta.
+                </div>
+
+            @else
+
+                <div class="table-responsive">
+
+                    <table class="table table-bordered align-middle">
+
+                        <thead class="table-dark">
+                            <tr>
+                                <th>ID</th>
+                                <th>Canal</th>
+                                <th>Estado</th>
+                                <th>Fecha y hora</th>
+                                <th>Resultado</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+
+                            @foreach ($evento->alerta->notificaciones
+                                ->sortBy('id_notificacion') as $notificacion)
+
+                                <tr>
+                                    <td>
+                                        {{ $notificacion->id_notificacion }}
+                                    </td>
+
+                                    <td>
+                                        {{ $notificacion->canal }}
+                                    </td>
+
+                                    <td>
+                                        @if ($notificacion->estado === 'ENVIADO')
+                                            <span class="badge bg-success">
+                                                ENVIADO
+                                            </span>
+                                        @elseif ($notificacion->estado === 'FALLIDO')
+                                            <span class="badge bg-danger">
+                                                FALLIDO
+                                            </span>
+                                        @else
+                                            <span class="badge bg-secondary">
+                                                PENDIENTE
+                                            </span>
+                                        @endif
+                                    </td>
+
+                                    <td>
+                                        {{ $notificacion->fecha_hora_envio
+                                            ? $notificacion->fecha_hora_envio
+                                                ->copy()
+                                                ->setTimezone('America/El_Salvador')
+                                                ->format('d/m/Y H:i:s')
+                                            : 'Sin registrar' }}
+                                    </td>
+
+                                    <td>
+                                        {{ $notificacion->detalle_resultado
+                                            ?? 'Sin resultado' }}
+                                    </td>
+                                </tr>
+
+                            @endforeach
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+            @endif
+
+        </div>
+    </div>
+
+
 @else
 
     <div class="alert alert-info">

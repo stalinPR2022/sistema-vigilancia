@@ -19,7 +19,7 @@ class HistorialController extends Controller
     // Consultar el detalle de un evento
     public function show(int $id)
     {
-        $evento = Evento::with(['puerta', 'alerta'])
+        $evento = Evento::with(['puerta', 'alerta.notificaciones'])
             ->findOrFail($id);
 
         return view('historial.show', compact('evento'));
