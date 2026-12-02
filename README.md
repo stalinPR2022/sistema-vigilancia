@@ -70,6 +70,18 @@ php artisan key:generate
 
 En Windows (PowerShell), use `copy .env.example .env` en lugar de `cp`.
 
+El archivo `.env.example` ya incluye todas las variables que utiliza el prototipo, con valores de ejemplo y sin credenciales reales. En los pasos siguientes solo se reemplazan esos valores por los propios:
+
+| Variable | Descripción | Se configura en |
+|---|---|---|
+| `DB_*` | Conexión a PostgreSQL | Paso 4 |
+| `MAIL_*` | Conexión al servidor SMTP (Mailtrap) | Paso 6 |
+| `MAIL_TIMEOUT` | Tiempo máximo de espera del envío por SMTP, en segundos | Paso 6 |
+| `NOTIFICACION_SMTP_DESTINATARIO` | Correo que recibe las alertas | Paso 6 |
+| `TELEGRAM_BOT_TOKEN` | Token del bot de Telegram | Paso 7 |
+| `TELEGRAM_CHAT_ID` | Chat que recibe las alertas | Paso 7 |
+| `TELEGRAM_TIMEOUT` | Tiempo máximo de espera del envío por Telegram, en segundos | Paso 7 |
+
 ### 4. Crear la base de datos
 
 En PostgreSQL, cree una base de datos vacía:
@@ -102,7 +114,11 @@ php artisan tinker
 ```
 
 ```php
-\App\Models\Puerta::create(['nombre' => 'Puerta principal', 'activa' => true]);
+\App\Models\Puerta::create([
+    'nombre' => 'Puerta principal',
+    'descripcion' => 'Acceso principal de la instalación',
+    'activa' => true
+]);
 exit
 ```
 
@@ -129,19 +145,53 @@ Mailtrap Sandbox no entrega los mensajes a destinatarios reales: todos los corre
 
 ### 7. Configurar el canal de Telegram
 
+**a) Crear el bot y registrar el token**
+
 1. En Telegram, abra una conversación con **@BotFather** y envíe `/newbot`.
 2. Asigne un nombre y un usuario al bot. BotFather devolverá el **token** del bot.
-3. Abra una conversación con su nuevo bot y envíele cualquier mensaje.
-4. En el navegador, abra la siguiente dirección, reemplazando `<TOKEN>` por su token:
-   `https://api.telegram.org/bot<TOKEN>/getUpdates`
-5. En la respuesta, ubique el valor `"chat":{"id": ... }`. Ese número es el **Chat ID**.
-6. Registre ambos valores en el archivo `.env`:
+3. Registre el token en el archivo `.env` y limpie la configuración en caché:
 
 ```env
 TELEGRAM_BOT_TOKEN=token_del_bot
-TELEGRAM_CHAT_ID=id_del_chat
 TELEGRAM_TIMEOUT=5
 ```
+
+```bash
+php artisan config:clear
+```
+
+**b) Obtener el Chat ID**
+
+1. Abra una conversación con su nuevo bot en Telegram y envíele cualquier mensaje (por ejemplo, `Hola`). Sin este paso, Telegram no devuelve ningún chat.
+2. Abra Tinker:
+
+```bash
+php artisan tinker
+```
+
+3. Ejecute las siguientes instrucciones, una línea a la vez. El token se lee desde la configuración de la aplicación, por lo que no se escribe en la consola ni queda en el historial del navegador:
+
+```php
+$token = config('vigilancia.telegram_token');
+
+$respuesta = \Illuminate\Support\Facades\Http::timeout(5)->get("https://api.telegram.org/bot{$token}/getUpdates");
+
+collect($respuesta->json('result', []))->pluck('message.chat.id')->filter()->unique()->values();
+
+exit
+```
+
+4. El resultado muestra el o los Chat ID que han escrito al bot, por ejemplo `[123456789]`. Si el resultado está vacío (`[]`), envíe otro mensaje al bot y repita la consulta.
+
+**c) Registrar el Chat ID**
+
+Copie el número obtenido en el archivo `.env`:
+
+```env
+TELEGRAM_CHAT_ID=id_del_chat
+```
+
+> **Nota de seguridad:** evite consultar `https://api.telegram.org/bot<TOKEN>/...` directamente desde el navegador, porque el token quedaría guardado en el historial.
 
 ### 8. Aplicar la configuración
 
